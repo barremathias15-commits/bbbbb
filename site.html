@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Correction Interactive DS ICM S5 - Transmissions & Hydraulique</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    
+    <!-- Chosen Palette: Warm Engineering -->
+    <!-- Application Structure Plan: 
+         The application is divided into three main functional modules corresponding to the exam sections:
+         1. Transmission Mécanique (Moyeu Nexus): 
+            - Includes a NEW "Gear Train Types" reference section to classify architectures.
+            - Focuses on the calculation of R4 using an interactive Willis calculator.
+         2. Système Hydraulique: Splits into a "Concept" section and a "Simulation" section for the sequential circuit.
+         3. Analyse Technologique (Pompe): 
+            - Includes a NEW "Case Study" visual block representing the specific pump from the exam (Coupe AA).
+            - Uses a "Gamified Audit" approach for pump characteristics.
+    -->
+
+    <!-- Visualization & Content Choices:
+         1. Nexus Gear Train: 
+            - Goal: Visualize complex gear relationships and gear train types.
+            - Method: Interactive cards for types (Simple, Étagé, etc.) + Block diagram flow + Chart.js.
+            - Interaction: Toggle "Fix Planétaire", view type definitions.
+         2. Hydraulic Circuit:
+            - Goal: Understand sequence operations.
+            - Method: DOM-based animation using CSS transitions.
+         3. Pump Analysis:
+            - Goal: Reinforce pattern recognition.
+            - Method: CSS Schematic of the specific radial piston pump + Interactive multiple-choice cards.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f4; /* stone-100 */
+            color: #1c1917; /* stone-900 */
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            height: 300px;
+            max-height: 300px;
+            margin: 0 auto;
+        }
+        .pipe {
+            transition: background-color 0.5s ease;
+        }
+        .cylinder-rod {
+            transition: height 1s ease-in-out;
+        }
+        .component-card {
+            transition: all 0.3s ease;
+        }
+        .component-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .gear-type-card {
+            transition: all 0.2s;
+        }
+        .gear-type-card:hover {
+            border-color: #f97316; /* orange-500 */
+        }
+        /* Animation for the pump schematic */
+        @keyframes rotateEccentric {
+            0% { transform: translateY(-0.5rem) rotate(0deg); }
+            100% { transform: translateY(-0.5rem) rotate(360deg); }
+        }
+        .animate-eccentric {
+            animation: rotateEccentric 4s linear infinite;
+        }
+        @keyframes pistonMove {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-piston {
+            animation: pistonMove 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-stone-100 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-stone-800 text-stone-100 shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold tracking-wide">DS ICM S5 <span class="text-orange-400">Interactive</span></h1>
+                    <p class="text-stone-400 text-sm mt-1">Correction & Révision : Transmissions Mécaniques et Hydrauliques</p>
+                </div>
+                <div class="mt-4 md:mt-0 flex gap-2">
+                    <button onclick="switchTab('nexus')" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-orange-500 text-white hover:bg-orange-600" id="btn-nexus">Moyeu Nexus</button>
+                    <button onclick="switchTab('hydraulic')" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-stone-700 hover:bg-stone-600" id="btn-hydraulic">Hydraulique</button>
+                    <button onclick="switchTab('pump')" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-stone-700 hover:bg-stone-600" id="btn-pump">Techno Pompe</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-8">
+
+        <!-- SECTION 1: MOYEU NEXUS -->
+        <section id="nexus-section" class="space-y-8">
+            <div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-orange-500">
+                <h2 class="text-xl font-bold text-stone-800 mb-2">Activité 1 : Transmission par Train Épicycloïdal</h2>
+                <p class="text-stone-600 leading-relaxed">
+                    Le moyeu Nexus utilise un système complexe. Avant de calculer, il est crucial d'identifier le <strong>type de train</strong> pour poser la bonne formule.
+                </p>
+            </div>
+
+            <!-- NEW SECTION: GEAR TYPES REFERENCE -->
+            <div class="bg-stone-50 rounded-xl p-6 border border-stone-200">
+                <h3 class="text-lg font-bold text-stone-700 mb-4">Architecture des Trains : Lequel est-ce ?</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    
+                    <!-- Type 1: Simple -->
+                    <div class="gear-type-card bg-white p-4 rounded border border-stone-200 shadow-sm opacity-60 hover:opacity-100">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-bold text-stone-600">Type 1 : Simple</span>
+                            <span class="text-xs bg-stone-200 px-2 py-1 rounded">Classique</span>
+                        </div>
+                        <p class="text-xs text-stone-500 mb-2">Le satellite a une seule denture pour l'entrée et la sortie.</p>
+                        <div class="bg-stone-100 p-2 rounded text-xs font-mono text-stone-600">
+                            k = Z_ent / Z_sort<br>
+                            <span class="text-stone-400">(Dents satellite ignorées)</span>
+                        </div>
+                    </div>
+
+                    <!-- Type 2: Étagé (ACTIVE) -->
+                    <div class="gear-type-card bg-orange-50 p-4 rounded border-2 border-orange-400 shadow-md relative">
+                        <div class="absolute -top-3 right-4 bg-orange-500 text-white text-xs px-2 py-1 rounded font-bold">Cas du Nexus</div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-bold text-orange-800">Type 2 : Étagé</span>
+                        </div>
+                        <p class="text-xs text-stone-600 mb-2 font-semibold">Le satellite a 2 dentures différentes (Z30b, Z30c) sur le même axe.</p>
+                        <div class="bg-white p-2 rounded text-xs font-mono text-orange-700 border border-orange-200">
+                            k = (Z_ent × Z_Sat2) / (Z_Sat1 × Z_sort)<br>
+                            <span class="text-orange-500 font-bold">⚠ Compter les dents Sat !</span>
+                        </div>
+                    </div>
+
+                    <!-- Type 3: Jumelés -->
+                    <div class="gear-type-card bg-white p-4 rounded border border-stone-200 shadow-sm opacity-60 hover:opacity-100">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-bold text-stone-600">Type 3 : Jumelés</span>
+                        </div>
+                        <p class="text-xs text-stone-500 mb-2">Deux satellites s'engrènent l'un dans l'autre.</p>
+                        <div class="bg-stone-100 p-2 rounded text-xs font-mono text-stone-600">
+                            Signe inverse !<br>
+                            <span class="text-stone-400">(Ajoute 1 contact ext)</span>
+                        </div>
+                    </div>
+
+                    <!-- Type 4: Sphérique -->
+                    <div class="gear-type-card bg-white p-4 rounded border border-stone-200 shadow-sm opacity-60 hover:opacity-100">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-bold text-stone-600">Type 4 : Sphérique</span>
+                        </div>
+                        <p class="text-xs text-stone-500 mb-2">Engrenages coniques (ex: Différentiel voiture).</p>
+                        <div class="bg-stone-100 p-2 rounded text-xs font-mono text-stone-600">
+                            Géométrie 3D<br>
+                            <span class="text-stone-400">(Attention aux signes)</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Interactive Calculation -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-lg font-semibold text-stone-700 mb-4 flex items-center">
+                        <span class="bg-stone-200 p-2 rounded-full mr-3 text-xl">🧮</span> Calculateur Willis (R4)
+                    </h3>
+                    
+                    <div class="space-y-4 text-sm">
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div class="bg-stone-50 p-3 rounded border border-stone-200">
+                                <span class="block text-stone-500 text-xs uppercase">Entrée (Pignon)</span>
+                                <span class="font-bold text-stone-800">Porte-Satellites (PS 25)</span>
+                            </div>
+                            <div class="bg-stone-50 p-3 rounded border border-stone-200">
+                                <span class="block text-stone-500 text-xs uppercase">Sortie (Roue)</span>
+                                <span class="font-bold text-stone-800">Couronne (31)</span>
+                            </div>
+                            <div class="bg-orange-50 p-3 rounded border border-orange-200 col-span-2">
+                                <span class="block text-orange-600 text-xs uppercase">Élément Fixe</span>
+                                <span class="font-bold text-orange-800">Planétaire (22)</span>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-stone-200 pt-4">
+                            <h4 class="font-semibold text-stone-600 mb-2">Données (Dents) - Cas Étagé :</h4>
+                            <div class="grid grid-cols-3 gap-2 text-center text-xs text-stone-600">
+                                <div class="bg-stone-100 p-2 rounded">Z22 = 45</div>
+                                <div class="bg-stone-100 p-2 rounded font-bold text-orange-600">Z30c = 13</div>
+                                <div class="bg-stone-100 p-2 rounded font-bold text-orange-600">Z30b = 19</div>
+                                <div class="bg-stone-100 p-2 rounded">Z31 = 78</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-stone-800 text-stone-100 p-4 rounded-lg font-mono mt-4">
+                            <p class="mb-2 text-stone-400">// Formule de Willis (Type 2)</p>
+                            <p class="mb-2">ω31 = ω25 × (1 + (Z22 × Z30b) / (Z30c × Z31))</p>
+                            <hr class="border-stone-600 my-2">
+                            <p class="text-orange-300">R4 = 1 + (45 × 19) / (13 × 78)</p>
+                            <p class="text-xl font-bold mt-2 text-white" id="nexus-result">R4 ≈ 1.84</p>
+                        </div>
+                        <p class="text-xs text-stone-500 italic mt-2">
+                            Interprétation : Vitesse surmultipliée. Le rapport > 1 confirme qu'on va "plus vite" que le pédalage.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Visualization -->
+                <div class="bg-white rounded-xl shadow-sm p-6 flex flex-col items-center justify-center">
+                    <h3 class="text-lg font-semibold text-stone-700 mb-4 w-full">Comparaison Entrée / Sortie</h3>
+                    <div class="chart-container">
+                        <canvas id="nexusChart"></canvas>
+                    </div>
+                    <div class="mt-4 flex gap-4 text-sm">
+                        <div class="flex items-center gap-2">
+                            <div class="w-3 h-3 bg-stone-400 rounded-full"></div>
+                            <span>Pédalage (Entrée)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-3 h-3 bg-orange-500 rounded-full"></div>
+                            <span>Roue (Sortie)</span>
+                        </div>
+                    </div>
+                    <button id="animate-nexus" class="mt-6 px-6 py-2 bg-stone-800 text-white rounded hover:bg-stone-700 transition">
+                        Simuler 1 Tour de Pédale
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: HYDRAULIQUE -->
+        <section id="hydraulic-section" class="hidden space-y-8">
+            <div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-blue-500">
+                <h2 class="text-xl font-bold text-stone-800 mb-2">Activité 2 : Circuit Hydraulique Séquentiel</h2>
+                <p class="text-stone-600 leading-relaxed">
+                    Analyse du cycle "Pressage puis Marquage". Le circuit utilise des vannes de séquence pour orchestrer les mouvements sans électronique.
+                </p>
+            </div>
+
+            <!-- Theory Cards (Mower) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-shadow cursor-pointer group">
+                    <h4 class="font-bold text-stone-700 mb-2 group-hover:text-blue-600">Avantages Variateur</h4>
+                    <p class="text-sm text-stone-600">Variation continue de vitesse, couple élevé à basse vitesse, inversion de marche simple.</p>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-shadow cursor-pointer group">
+                    <h4 class="font-bold text-stone-700 mb-2 group-hover:text-blue-600">Inconvénients</h4>
+                    <p class="text-sm text-stone-600">Rendement inférieur à la mécanique (pertes charge), coût des composants plus élevé.</p>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm hover:shadow-md transition-shadow cursor-pointer group">
+                    <h4 class="font-bold text-stone-700 mb-2 group-hover:text-blue-600">Rapport Trans.</h4>
+                    <p class="text-sm text-stone-600 font-mono">R = Cylindrée(pompe) / Cylindrée(moteur)</p>
+                </div>
+            </div>
+
+            <!-- Interactive Circuit Simulation -->
+            <div class="bg-white rounded-xl shadow-sm p-6 overflow-hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-semibold text-stone-700">Simulation du Cycle</h3>
+                    <div class="flex gap-2">
+                        <button id="start-sim" class="px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700">Démarrer Cycle</button>
+                        <button id="reset-sim" class="px-4 py-2 bg-stone-200 text-stone-700 text-sm rounded hover:bg-stone-300">Reset</button>
+                    </div>
+                </div>
+
+                <!-- Schematic Representation -->
+                <div class="relative w-full h-[400px] bg-stone-50 border border-stone-200 rounded-lg p-4 select-none">
+                    
+                    <!-- Cylinder V1 (Pressage) -->
+                    <div class="absolute top-10 left-10 w-24 flex flex-col items-center">
+                        <span class="text-xs font-bold text-stone-500 mb-1">V1: Pressage</span>
+                        <div class="w-16 h-24 bg-stone-300 border-2 border-stone-400 relative rounded-b">
+                            <div id="rod-v1" class="cylinder-rod w-4 h-0 bg-stone-500 mx-auto absolute top-0 left-0 right-0"></div>
+                            <div class="w-12 h-2 bg-stone-700 absolute bottom-0 left-2"></div> <!-- Piston head dummy -->
+                        </div>
+                        <div id="piece" class="w-16 h-8 bg-stone-200 mt-8 border border-stone-300 flex items-center justify-center text-xs">Pièce</div>
+                    </div>
+
+                    <!-- Cylinder V2 (Marquage) -->
+                    <div class="absolute top-10 right-10 w-24 flex flex-col items-center">
+                        <span class="text-xs font-bold text-stone-500 mb-1">V2: Marquage</span>
+                        <div class="w-16 h-24 bg-stone-300 border-2 border-stone-400 relative rounded-b">
+                            <div id="rod-v2" class="cylinder-rod w-4 h-0 bg-stone-500 mx-auto absolute top-0 left-0 right-0"></div>
+                        </div>
+                    </div>
+
+                    <!-- Valve SS1 -->
+                    <div class="absolute top-40 left-1/2 transform -translate-x-1/2 w-16 h-12 border border-stone-400 bg-white rounded flex items-center justify-center z-10">
+                        <span class="text-xs text-center font-bold">SS1<br>(Seuil)</span>
+                    </div>
+
+                    <!-- Pipes Visualization (Simplified Grid of Lines) -->
+                    <!-- Pump Line -->
+                    <div id="pipe-main" class="pipe absolute bottom-0 left-1/2 w-2 h-20 bg-stone-300 -translate-x-1/2"></div>
+                    
+                    <!-- Distribution Split -->
+                    <div id="pipe-split" class="pipe absolute bottom-20 left-10 right-10 h-2 bg-stone-300"></div>
+                    
+                    <!-- Feed to V1 -->
+                    <div id="pipe-v1" class="pipe absolute bottom-20 left-16 w-2 h-24 bg-stone-300"></div>
+
+                    <!-- Feed to SS1 -->
+                    <div id="pipe-ss1-in" class="pipe absolute bottom-20 right-1/2 w-2 h-16 bg-stone-300 translate-x-1/2"></div>
+                    
+                    <!-- Feed from SS1 to V2 -->
+                    <div id="pipe-ss1-out" class="pipe absolute top-36 right-16 left-[52%] h-2 bg-stone-300"></div>
+                    <div id="pipe-v2" class="pipe absolute top-36 right-16 w-2 h-16 bg-stone-300"></div>
+
+                    <!-- Status Text -->
+                    <div class="absolute bottom-4 left-4 bg-white/90 p-3 rounded border border-stone-200 max-w-sm">
+                        <span class="text-xs uppercase text-stone-400 font-bold">État du système :</span>
+                        <p id="sim-status" class="text-sm font-semibold text-blue-600">Prêt. Appuyez sur Démarrer.</p>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: TECHNO POMPE -->
+        <section id="pump-section" class="hidden space-y-8">
+            <div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-green-500">
+                <h2 class="text-xl font-bold text-stone-800 mb-2">Activité 3 : Analyse Technologique (Pompe)</h2>
+                <p class="text-stone-600 leading-relaxed">
+                    Identifiez les caractéristiques techniques de la pompe présentée dans le dossier (Coupe AA).
+                </p>
+            </div>
+
+            <!-- NEW: DS CASE STUDY SCHEMATIC -->
+            <div class="bg-stone-50 rounded-xl p-6 border border-stone-200 mb-8">
+                <h3 class="text-lg font-bold text-stone-700 mb-4">Étude de Cas : La Pompe du Sujet (Coupe AA)</h3>
+                <div class="flex flex-col md:flex-row gap-8 items-center justify-center">
+                    <!-- CSS Schematic of the Pump -->
+                    <div class="relative w-64 h-64 bg-white rounded-full border-4 border-stone-300 flex-shrink-0 shadow-inner overflow-hidden">
+                        <!-- Labels context -->
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <!-- Arbre (1) -->
+                            <div class="w-16 h-16 bg-stone-400 rounded-full z-20 flex items-center justify-center text-xs text-white font-bold">Arbre (1)</div>
+                            <!-- Excentrique (3) - Offset - Animated -->
+                            <div class="absolute w-24 h-24 bg-stone-300 rounded-full z-10 border-2 border-stone-400 flex items-end justify-center pb-2 animate-eccentric">
+                                <span class="text-[10px] text-stone-600 font-bold mb-1">Excentrique (3)</span>
+                            </div>
+                            <!-- Piston (5) -->
+                            <div class="absolute top-4 w-12 h-20 bg-green-100 border-2 border-green-500 z-0 flex flex-col items-center justify-start pt-1 animate-piston">
+                                <span class="text-[10px] text-green-800 font-bold">Piston (5)</span>
+                            </div>
+                            <!-- Clapet (Distribution) -->
+                            <div class="absolute top-0 w-8 h-8 bg-blue-100 border border-blue-400 rounded-full z-30 -mt-2 flex items-center justify-center">
+                                <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                            </div>
+                        </div>
+                        <!-- Legend overlay -->
+                        <div class="absolute bottom-2 left-0 right-0 text-center text-[10px] text-stone-400">Schéma simplifié vue de face (animé)</div>
+                    </div>
+
+                    <!-- Explanation Text -->
+                    <div class="space-y-4 text-sm text-stone-600 max-w-md">
+                        <p><strong class="text-stone-800 block mb-1">Observation 1 : Architecture Radiale</strong>
+                        Les pistons (5) sont disposés autour de l'axe, perpendiculairement à celui-ci (comme les rayons d'une roue).
+                        <br><span class="text-green-600 font-semibold bg-green-50 px-2 py-1 rounded inline-block mt-1">➝ Pompe à Pistons Radiaux</span></p>
+
+                        <p><strong class="text-stone-800 block mb-1">Observation 2 : Mouvement par Excentrique</strong>
+                        C'est l'<span class="font-bold">excentrique (3)</span> (pièce ronde désaxée) qui pousse le piston vers le haut à chaque tour. Le ressort (non dessiné) le ramène.
+                        <br><span class="text-stone-500 italic font-xs">Cylindrée fixe car l'excentrique ne bouge pas.</span></p>
+
+                        <p><strong class="text-stone-800 block mb-1">Observation 3 : Distribution par Clapets</strong>
+                        En haut, on voit une bille bloquée par un ressort (la boule bleue). Elle s'ouvre toute seule avec la pression.
+                        <br><span class="text-blue-600 font-semibold bg-blue-50 px-2 py-1 rounded inline-block mt-1">➝ Distribution automatique (Pas de glace)</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="quiz-container">
+                <!-- Quiz items will be injected by JS -->
+            </div>
+            
+            <div id="pump-score" class="hidden bg-stone-800 text-white p-4 rounded-xl text-center">
+                <h3 class="text-xl font-bold">Analyse Terminée</h3>
+                <p>Vous avez identifié correctement les composants clés.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-stone-200 text-stone-600 py-6 text-center text-sm">
+        <p>© 2025 Correction Interactive - BUT GMP 3ème Année</p>
+        <p class="mt-1">Rappel: La méthode est aussi importante que le résultat.</p>
+    </footer>
+
+    <script>
+        // --- NAVIGATION LOGIC ---
+        function switchTab(tabId) {
+            // Hide all sections
+            ['nexus', 'hydraulic', 'pump'].forEach(id => {
+                document.getElementById(`${id}-section`).classList.add('hidden');
+                document.getElementById(`btn-${id}`).classList.remove('bg-orange-500', 'text-white');
+                document.getElementById(`btn-${id}`).classList.add('bg-stone-700', 'text-stone-100');
+            });
+
+            // Show selected
+            document.getElementById(`${tabId}-section`).classList.remove('hidden');
+            
+            // Highlight button
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.classList.remove('bg-stone-700', 'text-stone-100');
+            if (tabId === 'nexus') activeBtn.classList.add('bg-orange-500', 'text-white');
+            else if (tabId === 'hydraulic') activeBtn.classList.add('bg-blue-600', 'text-white');
+            else activeBtn.classList.add('bg-green-600', 'text-white');
+        }
+
+        // --- NEXUS CHART LOGIC ---
+        const ctxNexus = document.getElementById('nexusChart').getContext('2d');
+        let nexusChart = new Chart(ctxNexus, {
+            type: 'bar',
+            data: {
+                labels: ['Entrée (Pignon)', 'Sortie (Roue)'],
+                datasets: [{
+                    label: 'Vitesse de Rotation (Tours)',
+                    data: [1, 1.84], // Initial R4
+                    backgroundColor: ['#a8a29e', '#f97316'], // Stone-400, Orange-500
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Tours Relatifs' }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        document.getElementById('animate-nexus').addEventListener('click', () => {
+            // Simple animation simulation: update chart data slightly to show "live" feel then restore
+            const btn = document.getElementById('animate-nexus');
+            btn.disabled = true;
+            btn.textContent = "Simulation en cours...";
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 0.1;
+                // Animate the output bar growing
+                nexusChart.data.datasets[0].data[1] = Math.min(progress * 1.84, 1.84);
+                nexusChart.update();
+
+                if (progress >= 1) {
+                    clearInterval(interval);
+                    btn.disabled = false;
+                    btn.textContent = "Simuler 1 Tour de Pédale";
+                }
+            }, 50);
+        });
+
+        // --- HYDRAULIC SIMULATION LOGIC ---
+        const pipes = {
+            main: document.getElementById('pipe-main'),
+            split: document.getElementById('pipe-split'),
+            v1: document.getElementById('pipe-v1'),
+            ss1in: document.getElementById('pipe-ss1-in'),
+            ss1out: document.getElementById('pipe-ss1-out'),
+            v2: document.getElementById('pipe-v2')
+        };
+        const rods = {
+            v1: document.getElementById('rod-v1'),
+            v2: document.getElementById('rod-v2')
+        };
+        const statusText = document.getElementById('sim-status');
+        let simInterval;
+
+        document.getElementById('start-sim').addEventListener('click', () => {
+            resetSim();
+            runSimulation();
+        });
+
+        document.getElementById('reset-sim').addEventListener('click', resetSim);
+
+        function resetSim() {
+            clearTimeout(simInterval);
+            Object.values(pipes).forEach(p => p.style.backgroundColor = '#d6d3d1'); // stone-300
+            rods.v1.style.height = '0';
+            rods.v2.style.height = '0';
+            statusText.textContent = "Prêt.";
+            statusText.className = "text-sm font-semibold text-blue-600";
+        }
+
+        function runSimulation() {
+            // Step 1: Pump ON
+            statusText.textContent = "1. Pompe activée. Pressurisation du circuit primaire.";
+            pipes.main.style.backgroundColor = '#ef4444'; // Red (Pressure)
+            pipes.split.style.backgroundColor = '#ef4444';
+            
+            simInterval = setTimeout(() => {
+                // Step 2: Flow to V1
+                statusText.textContent = "2. Le fluide alimente V1 (Pressage).";
+                pipes.v1.style.backgroundColor = '#ef4444';
+                rods.v1.style.height = '60px'; // Extend V1
+                
+                setTimeout(() => {
+                    // Step 3: V1 blocked, Pressure rises
+                    statusText.textContent = "3. Pièce bloquée. Montée en pression. Ouverture SS1.";
+                    pipes.ss1in.style.backgroundColor = '#ef4444';
+                    
+                    setTimeout(() => {
+                        // Step 4: SS1 Opens, Flow to V2
+                        statusText.textContent = "4. Séquence active. Le fluide alimente V2 (Marquage).";
+                        pipes.ss1out.style.backgroundColor = '#ef4444';
+                        pipes.v2.style.backgroundColor = '#ef4444';
+                        rods.v2.style.height = '40px'; // Extend V2
+                        
+                        setTimeout(() => {
+                            statusText.textContent = "5. Cycle terminé. (Attente retour distributeur)";
+                            statusText.className = "text-sm font-bold text-green-600";
+                        }, 1500);
+                    }, 1500);
+                }, 1500);
+            }, 1000);
+        }
+
+        // --- PUMP QUIZ LOGIC ---
+        const quizData = [
+            {
+                q: "Type de machine ?",
+                options: ["Pompe Centrifuge", "Pompe Volumétrique"],
+                correct: 1,
+                why: "Présence de pistons étanches (repère 5) dans des cylindres clos."
+            },
+            {
+                q: "Distribution ?",
+                options: ["Par clapets (Billes/Ressorts)", "Par glace (Lumières)"],
+                correct: 0,
+                why: "On voit clairement des clapets anti-retour (billes) maintenus par ressorts en zone B.p/H.p."
+            },
+            {
+                q: "Contact Piston/Excentrique ?",
+                options: ["Linéique", "Ponctuel"],
+                correct: 0,
+                why: "Le fond plat du piston appuie sur le cylindre de l'excentrique = Contact Linéique."
+            },
+            {
+                q: "Cylindrée ?",
+                options: ["Variable", "Fixe"],
+                correct: 1,
+                why: "L'excentrique est fixe sur l'arbre. Aucun mécanisme de réglage visible."
+            },
+            {
+                q: "Architecture ?",
+                options: ["Pistons Axiaux", "Pistons Radiaux"],
+                correct: 1,
+                why: "Les pistons sont perpendiculaires à l'axe de rotation."
+            }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+
+        quizData.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = "component-card bg-white p-5 rounded-xl shadow-sm border border-stone-200";
+            
+            let html = `<h4 class="font-bold text-stone-700 mb-3">${index + 1}. ${item.q}</h4><div class="space-y-2">`;
+            
+            item.options.forEach((opt, optIndex) => {
+                html += `<button onclick="checkAnswer(${index}, ${optIndex}, this)" class="w-full text-left px-3 py-2 rounded border border-stone-200 hover:bg-stone-50 text-sm transition-colors">${opt}</button>`;
+            });
+            
+            html += `</div><div id="feedback-${index}" class="mt-3 text-xs hidden"></div>`;
+            card.innerHTML = html;
+            quizContainer.appendChild(card);
+        });
+
+        function checkAnswer(qIndex, optIndex, btnElement) {
+            const data = quizData[qIndex];
+            const feedback = document.getElementById(`feedback-${qIndex}`);
+            const allBtns = btnElement.parentElement.querySelectorAll('button');
+            
+            // Disable all buttons in this card
+            allBtns.forEach(b => b.disabled = true);
+
+            if (optIndex === data.correct) {
+                btnElement.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                feedback.innerHTML = `<span class="font-bold text-green-600">Correct !</span> ${data.why}`;
+            } else {
+                btnElement.classList.add('bg-red-50', 'border-red-300', 'text-red-800');
+                feedback.innerHTML = `<span class="font-bold text-red-500">Erreur.</span> ${data.why}`;
+                // Highlight correct one
+                allBtns[data.correct].classList.add('bg-green-50', 'border-green-300');
+            }
+            feedback.classList.remove('hidden');
+        }
+
+    </script>
+</body>
+</html>
